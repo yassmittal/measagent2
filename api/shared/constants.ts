@@ -8,6 +8,21 @@ export const BEDROCK_MODELS = Object.freeze({
   DEEPSEEK_3_2: 'deepseek.v3.2',
 });
 
+/**
+ * The same models under OpenRouter's names, for when `OPENROUTER_API_KEY` stands
+ * in for Bedrock. A model missing here is sent to OpenRouter under its Bedrock
+ * id, which OpenRouter rejects, so add it here before using it.
+ */
+export const OPENROUTER_MODEL_IDS: Readonly<Record<string, string>> = Object.freeze({
+  [BEDROCK_MODELS.NVIDIA_NEMOTRON_3_SUPER_120B]: 'nvidia/nemotron-3-super-120b-a12b',
+  [BEDROCK_MODELS.NEMOTRON_NANO_3_30B]: 'nvidia/nemotron-3-nano-30b-a3b',
+  [BEDROCK_MODELS.QWEN3_CODER_NEXT]: 'qwen/qwen3-coder-next',
+  [BEDROCK_MODELS.QWEN3_CODER_480B_A35B_INSTRUCT]: 'qwen/qwen3-coder',
+  [BEDROCK_MODELS.GLM_5]: 'z-ai/glm-5',
+  [BEDROCK_MODELS.MINISTRAL_14B_3_0]: 'mistralai/ministral-14b-2512',
+  [BEDROCK_MODELS.DEEPSEEK_3_2]: 'deepseek/deepseek-v3.2',
+});
+
 export const DEFAULT_CHAT_MODEL = BEDROCK_MODELS.GLM_5;
 export const HISTORY_TURN_LIMIT = 40;
 export const MAX_PROMPT_LENGTH = 8000;

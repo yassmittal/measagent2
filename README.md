@@ -111,6 +111,7 @@ Reset the database completely: `bun run db:stop && rm -rf .mongo`.
 | `MA_DB_NAME` | `measagent` |
 | `BEDROCK_API_KEY`, `BEDROCK_REGION` | the language model |
 | `BEDROCK_BASE_URL` | optional override, for stubs or a different gateway |
+| `OPENROUTER_API_KEY` | optional stand-in for Bedrock; while set, every model call goes to OpenRouter |
 | `HF_TOKEN`, `MA_S2S_API_KEY` | voice, from Stage 2 on |
 | `MA_SESSION_SECRET` | signs the session tokens the browser carries. `openssl rand -hex 32`. Changing it signs everybody out |
 | `MA_GOOGLE_CLIENT_ID` | the OAuth 2.0 Web application client id. Leave it empty and the service runs fine — everyone just stays anonymous |

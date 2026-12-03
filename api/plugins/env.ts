@@ -12,7 +12,9 @@ export default fp(
       dotenv: true,
       schema: {
         type: 'object',
-        required: ['MA_DB_CONNECTION_STRING', 'MA_DB_NAME', 'BEDROCK_API_KEY'],
+        // One of BEDROCK_API_KEY or OPENROUTER_API_KEY is needed for chat;
+        // `isChatModelConfigured` decides that, since a schema cannot say "either".
+        required: ['MA_DB_CONNECTION_STRING', 'MA_DB_NAME'],
         properties: {
           MA_HOST: { type: 'string', default: '127.0.0.1' },
           MA_PORT: { type: 'string', default: '3010' },
@@ -23,7 +25,9 @@ export default fp(
           NODE_ENV: { type: 'string', default: 'development' },
           LOG_LEVEL: { type: 'string', default: 'info' },
 
-          BEDROCK_API_KEY: { type: 'string' },
+          BEDROCK_API_KEY: { type: 'string', default: '' },
+          /** Set only to stand in for Bedrock; while set, every model call goes to OpenRouter. */
+          OPENROUTER_API_KEY: { type: 'string', default: '' },
           BEDROCK_REGION: { type: 'string', default: 'us-east-1' },
           /** Override only to target a different OpenAI-compatible gateway. */
           BEDROCK_BASE_URL: { type: 'string', default: '' },
