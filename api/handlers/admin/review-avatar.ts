@@ -3,7 +3,6 @@ import type { ReviewAvatarRequest, ReviewAvatarResponse } from '@measagent/share
 import { toAvatarForReview } from '../../lib/avatars/avatar-for-review.js';
 import { findAvatarWithOwner } from '../../lib/avatars/avatar-with-owner.js';
 import { avatarsCollection } from '../../shared/collections.js';
-import { isAdminRequest } from '../../shared/identity.js';
 
 /**
  * `PATCH /v1/admin/avatars/:avatarId` — list or decline an avatar.
@@ -17,10 +16,6 @@ export async function reviewAvatar(
   request: FastifyRequest<{ Params: { avatarId: string }; Body: ReviewAvatarRequest }>,
   reply: FastifyReply
 ): Promise<ReviewAvatarResponse | undefined> {
-  if (!isAdminRequest(request)) {
-    return reply.unauthorized('Admin sign-in required');
-  }
-
   const db = this.mongo.db;
   if (db === undefined) {
     return reply.serviceUnavailable('Storage is not available');
