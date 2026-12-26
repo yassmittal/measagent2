@@ -12,7 +12,7 @@ export interface OwnerAvatarAccess {
 
 /**
  * The gate in front of everything an owner reads about their visitors. Only a
- * session token counts — a device, a voice marker or the admin token is not an
+ * session token counts — a device or the admin token is not an
  * owner — and the avatar is looked up by the caller, never named by the
  * request, so there is no id to swap for someone else's.
  *

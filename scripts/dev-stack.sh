@@ -1,36 +1,21 @@
 #!/usr/bin/env bash
 #
-# Bring the whole stack up in one command, in the one order that works.
+# Bring the whole stack up in one command, in the order that works.
 #
-# The order is not cosmetic. The speech-to-speech service warms up its language
-# model at boot by calling POST /v1/chat/completions on this project's api — so
-# if the api is not already answering, s2s retries a few times and exits. Most
-# "voice is broken" reports are really "s2s was started first".
-#
-#   mongo ──► api ──► (wait for /health) ──┬──► web
-#                                          └──► speech-to-speech
+#   mongo ──► api ──► (wait for /health) ──► web
 #
 # Usage:
-#   bun run stack              everything, including voice
-#   bun run stack --no-voice   skip speech-to-speech (no mic, text chat only)
-#
-# The s2s service lives in a different repo; point S2S_HOME at it if yours is
-# not in the default place.
+#   bun run stack
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUN_DIR="$ROOT/.dev"
 
-S2S_HOME="${S2S_HOME:-$HOME/projects/sui/sui-sentinal/speech-to-speech}"
-S2S_PORT="${S2S_PORT:-8766}"
 # Exported below so the api server and this script's health check can never
 # disagree about where the api is supposed to be.
 API_PORT="${API_PORT:-3010}"
 WEB_PORT="${WEB_PORT:-3000}"
-
-WITH_VOICE=1
-[[ "${1:-}" == "--no-voice" ]] && WITH_VOICE=0
 
 mkdir -p "$RUN_DIR"
 CHILD_PIDS=()
@@ -99,48 +84,10 @@ wait_for_http 'api' "http://127.0.0.1:$API_PORT/health"
 PORT="$WEB_PORT" start_service 'web' "$WEB_PORT" "$RUN_DIR/web.log" \
   bun --filter '@measagent/web' dev || true
 
-# ── 4. Speech-to-speech ──────────────────────────────────────────────────────
-# Started last, and only once the api answered, because its boot-time warmup
-# call goes straight to the api.
-if (( WITH_VOICE )); then
-  S2S_BIN="$S2S_HOME/.venv/bin/speech-to-speech"
-
-  if [[ ! -x "$S2S_BIN" ]]; then
-    warn "No speech-to-speech at $S2S_BIN — starting without voice."
-    warn 'Set S2S_HOME to its checkout, or pass --no-voice to silence this.'
-  else
-    # Read the shared secret from api/.env rather than repeating it here: the
-    # api rejects the s2s service outright if the two ever drift apart.
-    S2S_KEY="$(grep -E '^MA_S2S_API_KEY=' "$ROOT/api/.env" | cut -d= -f2- | tr -d '"')"
-    if [[ -z "$S2S_KEY" ]]; then
-      warn 'MA_S2S_API_KEY is empty in api/.env — s2s calls will be rejected.'
-    fi
-
-    if start_service 'speech-to-speech' "$S2S_PORT" "$RUN_DIR/s2s.log" \
-      "$S2S_BIN" serve \
-        --port "$S2S_PORT" \
-        --stt mlx-audio-whisper \
-        --mlx_audio_whisper_model_name mlx-community/whisper-large-v3-turbo-4bit \
-        --tts facebookMMS \
-        --facebook_mms_device cpu \
-        --llm_backend chat-completions \
-        --model_name measagent \
-        --responses_api_base_url "http://127.0.0.1:$API_PORT/v1" \
-        --responses_api_api_key "$S2S_KEY" \
-        --responses_api_stream
-    then
-      # First boot downloads and warms the Whisper weights, which is slow;
-      # after that they are cached and it is quick.
-      log 'speech-to-speech is loading its models (slow on a cold cache)…'
-    fi
-  fi
-fi
-
 echo
 log "Web    http://localhost:$WEB_PORT"
 log "API    http://127.0.0.1:$API_PORT   (docs: /documentation)"
 log "Mongo  mongodb://127.0.0.1:27018/measagent"
-(( WITH_VOICE )) && log "Voice  ws://127.0.0.1:$S2S_PORT/v1/realtime"
 echo
 if (( ${#CHILD_PIDS[@]} == 0 )); then
   log 'Everything was already running — nothing left for this script to do.'

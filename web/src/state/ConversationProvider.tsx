@@ -13,11 +13,10 @@ import {
   useRef,
   useState,
 } from 'react';
-import { type LiveVoiceSession, useLiveVoice } from '@/hooks/useLiveVoice';
 import { useRelationship } from '@/hooks/useRelationship';
 import { useSpeechPlayback } from '@/hooks/useSpeechPlayback';
 import { writeActiveChatId } from '@/lib/active-chat';
-import { loadThread, sendMessage } from '@/lib/chat-client';
+import { sendMessage } from '@/lib/chat-client';
 import { loadInitialThread } from '@/lib/initial-thread';
 import { readVoiceMuted, writeVoiceMuted } from '@/lib/voice-preference';
 import {
@@ -36,8 +35,6 @@ interface ConversationContextValue extends ConversationState {
   sendOrQueueMessage: (text: string) => void;
   cancelActiveTurn: () => void;
   clearInputError: () => void;
-  /** Hold-to-speak. The voice service owns the audio; this owns the words. */
-  voice: LiveVoiceSession;
   isMuted: boolean;
   toggleMuted: () => void;
   /** What this avatar remembers about a signed-in visitor; null when signed out or not yet loaded. */
@@ -177,43 +174,6 @@ export function ConversationProvider({ avatar, children }: ConversationProviderP
 
   const clearInputError = useCallback(() => dispatch({ type: 'clear_input_error' }), []);
 
-  const refreshThread = useCallback(async () => {
-    const chatId = chatIdRef.current;
-    if (chatId === null) return;
-
-    const thread = await loadThread(chatId).catch(() => null);
-    if (thread === null) return;
-    dispatch({ type: 'thread_loaded', chat: thread.chat, messages: thread.messages });
-  }, []);
-
-  // A spoken turn is written to the database by the voice service, not by this
-  // browser — so the words are shown optimistically as they arrive, then the
-  // thread is re-read to replace them with what was actually stored.
-  const voice = useLiveVoice({
-    threadId: state.chat?.id ?? null,
-    onUserSpoke: (text) => {
-      stopPlayback();
-      dispatch({
-        type: 'voice_user_spoke',
-        message: {
-          id: pendingMessageId(),
-          role: 'user',
-          text,
-          status: 'complete',
-          at: new Date().toISOString(),
-          turnId: null,
-          feedback: null,
-          isReturnReminder: false,
-        },
-      });
-    },
-    onReplyDelta: (text) => dispatch({ type: 'voice_reply_delta', text }),
-    onReplyCompleted: () => {
-      dispatch({ type: 'voice_turn_completed' });
-      void refreshThread();
-    },
-  });
-
   const storedUserMessageCount = state.messages.filter(
     (message) => message.role === 'user' && !isPendingMessage(message),
   ).length;
@@ -240,7 +200,6 @@ export function ConversationProvider({ avatar, children }: ConversationProviderP
       sendOrQueueMessage,
       cancelActiveTurn,
       clearInputError,
-      voice,
       isMuted,
       toggleMuted,
       relationship,
@@ -253,7 +212,6 @@ export function ConversationProvider({ avatar, children }: ConversationProviderP
       sendOrQueueMessage,
       cancelActiveTurn,
       clearInputError,
-      voice,
       isMuted,
       toggleMuted,
       relationship,

@@ -34,21 +34,14 @@ function originOf(value: string | undefined): string | null {
 
 // Same default as src/lib/api-client.ts, so local development works with nothing set.
 const apiOrigin = originOf(process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:3010');
-// Live voice is off (src/lib/voice/availability.ts). When it comes back, setting this
-// variable is what lets its realtime socket through; unset, nothing is added.
-const voiceOrigin = originOf(process.env.NEXT_PUBLIC_SPEECH_TO_SPEECH_URL);
 
 /**
  * Content-Security-Policy, static-compatible and shipped REPORT-ONLY first.
  *
- * This used to be deferred because a policy that missed the live voice socket or
- * its worklets would silently break voice. Live voice is switched off now, and
- * everything the page does is accounted for:
+ * Everything the page does is accounted for:
  * - the api is another origin, reached by streamed `fetch` (connect-src);
  * - spoken replies arrive as `audio_delta` spans that `useSpeechPlayback` turns
  *   into `blob:` URLs for `new Audio()` (media-src blob:);
- * - the voice worklets are same-origin files (script-src 'self'), and the voice
- *   socket's origin is added from its env var when voice returns;
  * - Sign in with Google loads its client, button iframe and styles from
  *   accounts.google.com/gsi/, and portraits come from Google's photo hosts.
  * No nonce: Next can only nonce a page it renders per request, which would make
@@ -68,7 +61,6 @@ const BASE_CSP: Directives = {
     "'self'",
     'https://accounts.google.com/gsi/',
     ...(apiOrigin ? [apiOrigin] : []),
-    ...(voiceOrigin ? [voiceOrigin] : []),
   ],
   'media-src': ["'self'", 'blob:'],
   'frame-src': ['https://accounts.google.com/gsi/'],
@@ -103,11 +95,10 @@ const contentSecurityPolicy = buildCsp([
 const SECURITY_HEADERS = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  // Only this site may ask for the microphone; nothing here uses the camera, location,
-  // payments or USB.
+  // Nothing here uses the microphone, camera, location, payments or USB.
   {
     key: 'Permissions-Policy',
-    value: 'microphone=(self), camera=(), geolocation=(), payment=(), usb=()',
+    value: 'microphone=(), camera=(), geolocation=(), payment=(), usb=()',
   },
   // Nothing frames this site. `frame-ancestors` in the CSP says the same.
   { key: 'X-Frame-Options', value: 'DENY' },

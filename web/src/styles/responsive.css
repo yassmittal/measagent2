@@ -151,9 +151,6 @@
 }
 
 @media (pointer: coarse) {
-  .ptt-bar {
-    min-height: 44px;
-  }
   .notice-retry,
   .notice-support,
   .profile-menu-item,

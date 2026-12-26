@@ -20,7 +20,6 @@ declare module 'fastify' {
       BEDROCK_BASE_URL: string;
       OPENROUTER_API_KEY: string;
       HF_TOKEN: string;
-      MA_S2S_API_KEY: string;
       MA_SESSION_SECRET: string;
       MA_GOOGLE_CLIENT_ID: string;
       MA_ADMIN_USERNAME: string;

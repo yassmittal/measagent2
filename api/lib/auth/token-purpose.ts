@@ -1,12 +1,11 @@
 /**
  * Every token this service signs shares one secret, so a signature alone only
  * proves that *some* token was issued here. The purpose claim is what stops one
- * kind being presented as another — before it existed, a live-voice marker sent
- * as `Authorization: Bearer` read as a signed-in session.
+ * kind being presented as another, such as an unsubscribe link's token sent as
+ * `Authorization: Bearer` reading as a signed-in session.
  */
 export const TOKEN_PURPOSE = Object.freeze({
   session: 'session',
-  voiceSession: 'voice-session',
   adminSession: 'admin-session',
   /** Carried in the weekly email's unsubscribe link, which works without signing in. */
   weeklySummaryUnsubscribe: 'weekly-summary-unsubscribe',

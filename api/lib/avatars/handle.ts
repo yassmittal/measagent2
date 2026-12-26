@@ -49,7 +49,6 @@ const RESERVED_AVATAR_HANDLES: ReadonlySet<string> = new Set([
   'support',
   'terms',
   'twitter-image',
-  'worklets',
   'www',
 ]);
 

@@ -24,11 +24,3 @@ export interface SessionResponse {
 export interface ConsentResponse {
   consentAcceptedAt: string | null;
 }
-
-export interface OpenVoiceSessionRequest {
-  chatId: string;
-}
-
-export interface OpenVoiceSessionResponse {
-  routeMarker: string;
-}

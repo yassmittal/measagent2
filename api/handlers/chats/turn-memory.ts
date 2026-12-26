@@ -7,8 +7,8 @@ import { findVisitorMemory, recordVisitorTurn } from '../../lib/memory/relations
 import { usersCollection } from '../../shared/collections.js';
 
 /**
- * Memory's part in one turn, shared by typed chat and live voice so the two can
- * never disagree about who is remembered.
+ * Memory's part in one turn: one read before the reply and one bookkeeping
+ * write after it.
  *
  * Like a failing voice, a failing memory never fails a turn: every error in here
  * is logged and swallowed, and the turn goes ahead as if nothing were

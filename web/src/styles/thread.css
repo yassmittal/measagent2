@@ -1,7 +1,7 @@
 /* The conversation log: rows, bubbles, dividers, pagination and swipe-to-reply. */
 
 .thread-pane {
-  --composer-stack-height: 114px;
+  --composer-stack-height: 70px;
   flex: 1;
   position: relative;
   min-width: 0;

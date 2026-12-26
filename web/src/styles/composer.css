@@ -165,7 +165,3 @@
 .composer-owner-notice-link:hover {
   color: var(--text-muted);
 }
-
-.composer-input.is-ghost {
-  color: var(--text-subtle);
-}

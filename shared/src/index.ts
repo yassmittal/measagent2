@@ -1,8 +1,6 @@
 export type {
   ConsentResponse,
   GoogleSignInRequest,
-  OpenVoiceSessionRequest,
-  OpenVoiceSessionResponse,
   SessionResponse,
   SignInResponse,
   UserProfile,

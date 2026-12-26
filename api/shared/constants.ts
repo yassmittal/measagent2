@@ -26,8 +26,6 @@ export const OPENROUTER_MODEL_IDS: Readonly<Record<string, string>> = Object.fre
 export const DEFAULT_CHAT_MODEL = BEDROCK_MODELS.GLM_5;
 export const HISTORY_TURN_LIMIT = 40;
 export const MAX_PROMPT_LENGTH = 8000;
-export const VOICE_HISTORY_TURN_LIMIT = 8;
-export const VOICE_MAX_TOKENS = 220;
 export const MAX_SPOKEN_REPLY_LENGTH = 4000;
 
 /** Recorded with each acceptance. Moving it does not re-ask anyone who already accepted. */
@@ -77,8 +75,6 @@ export const WEEKLY_SUMMARY_RETRY_MINUTES = Object.freeze([15, 60, 240, 720]);
 /** The unsubscribe link has to outlive a mailbox, not a sign-in. */
 export const WEEKLY_SUMMARY_UNSUBSCRIBE_LIFETIME = '400d';
 export const THREAD_LIST_LIMIT = 50;
-/** How long a hold-to-speak session's routing marker stays valid. */
-export const VOICE_SESSION_LIFETIME = '2h';
 /** A working session, not a sign-in to keep: short, because it can change what the directory shows. */
 export const ADMIN_SESSION_LIFETIME_HOURS = 12;
 /** Admin sign-in attempts allowed per client address before it is refused for the window. */

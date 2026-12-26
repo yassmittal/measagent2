@@ -7,7 +7,6 @@ import { ASK_DRAFT_PARAM } from '@/lib/ask-draft';
 import { PRODUCT_NAME } from '@/lib/product';
 import { useConversation } from '@/state/ConversationProvider';
 import { isTurnActive } from '@/state/conversation-reducer';
-import { PushToTalkBar } from './PushToTalkBar';
 
 const MAX_INPUT_HEIGHT_PX = 216;
 
@@ -24,7 +23,6 @@ export function MessageComposer({ initialDraft, onHeightChange }: MessageCompose
     clearInputError,
     sendOrQueueMessage,
     queuedText,
-    voice,
     voiceNotice,
     isMuted,
     toggleMuted,
@@ -36,11 +34,7 @@ export function MessageComposer({ initialDraft, onHeightChange }: MessageCompose
 
   const isBusy = isTurnActive(turn);
 
-  // While the microphone is open the input belongs to the transcript: spoken
-  // words appear where typed ones would, rather than tucked into the footer.
-  const isDictating = voice.isHolding;
-  const inputText = isDictating ? voice.spokenDraft : draft;
-  const canSend = draft.trim() !== '' && !isDictating;
+  const canSend = draft.trim() !== '';
 
   useLayoutEffect(() => {
     const row = rowRef.current;
@@ -55,13 +49,13 @@ export function MessageComposer({ initialDraft, onHeightChange }: MessageCompose
     return () => observer.disconnect();
   }, [onHeightChange]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `inputText` is the change signal — the textarea is re-measured through its ref after the new text renders.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `draft` is the change signal — the textarea is re-measured through its ref after the new text renders.
   useLayoutEffect(() => {
     const input = inputRef.current;
     if (input === null) return;
     input.style.height = 'auto';
     input.style.height = `${Math.min(input.scrollHeight, MAX_INPUT_HEIGHT_PX)}px`;
-  }, [inputText]);
+  }, [draft]);
 
   // A question brought from the front page waits here, focused, for the visitor
   // to send — never sent for them. The parameter is dropped from the address so
@@ -111,17 +105,10 @@ export function MessageComposer({ initialDraft, onHeightChange }: MessageCompose
         <textarea
           ref={inputRef}
           rows={1}
-          className={`composer-input${isDictating ? ' is-ghost' : ''}`}
-          placeholder={
-            isDictating
-              ? 'Listening…'
-              : isBusy
-                ? `${avatar.name} is replying…`
-                : `Message ${avatar.name}…`
-          }
+          className="composer-input"
+          placeholder={isBusy ? `${avatar.name} is replying…` : `Message ${avatar.name}…`}
           aria-label={`Message ${avatar.name}`}
-          value={inputText}
-          readOnly={isDictating}
+          value={draft}
           onChange={(event) => {
             setDraft(event.target.value);
             if (inputError !== null) clearInputError();
@@ -146,8 +133,6 @@ export function MessageComposer({ initialDraft, onHeightChange }: MessageCompose
           <ArrowUp size={20} aria-hidden="true" />
         </button>
       </form>
-
-      <PushToTalkBar voice={voice} avatarName={avatar.name} />
 
       {inputError !== null ? (
         <p className="composer-error" role="alert">
