@@ -8,7 +8,7 @@ Everything deeper lives here.
 
 | File | What it is |
 |---|---|
-| [`RUNBOOK.md`](RUNBOOK.md) | Start the whole stack, and follow a conversation through all three pipelines |
+| [`RUNBOOK.md`](RUNBOOK.md) | Start the whole stack, and follow a conversation through it |
 | [`ROADMAP.md`](ROADMAP.md) | The staging plan, the data model, and a short record of what each stage shipped |
 | [`decisions/`](decisions) | Why each piece is built the way it is, written when it was built |
 | [`seo/`](seo) | Search research, keywords, content calendar, off-page playbook and measurement |

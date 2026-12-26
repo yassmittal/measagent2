@@ -2,7 +2,7 @@
 
 AI avatars of real people. Anyone who signs in with Google can launch an avatar
 of themselves, and it is listed straight away; visitors browse them and talk to
-any of them over text chat, spoken replies, and hold-to-speak voice input.
+any of them over text chat, with the replies read out loud.
 
 Deployed at **meAsAgent.vercel.app**.
 
@@ -21,7 +21,7 @@ web/       Next.js 16 + React 19, deployed to Vercel
 admin/     Next.js 16 admin portal that unlists avatars, deployed on its own
 api/       Fastify 5 on Bun, deployed anywhere that runs Bun
 shared/    TypeScript types imported by all three, no build or publish step
-scripts/   project-local MongoDB, the dev stack, voice and admin helpers
+scripts/   project-local MongoDB, the dev stack and admin helpers
 ```
 
 Bun workspaces, one lockfile at the root. The web app's browser calls the API
@@ -112,7 +112,7 @@ Reset the database completely: `bun run db:stop && rm -rf .mongo`.
 | `BEDROCK_API_KEY`, `BEDROCK_REGION` | the language model |
 | `BEDROCK_BASE_URL` | optional override, for stubs or a different gateway |
 | `OPENROUTER_API_KEY` | optional stand-in for Bedrock; while set, every model call goes to OpenRouter |
-| `HF_TOKEN`, `MA_S2S_API_KEY` | voice, from Stage 2 on |
+| `HF_TOKEN` | spoken replies (Kokoro through the HuggingFace router) |
 | `MA_SESSION_SECRET` | signs the session tokens the browser carries. `openssl rand -hex 32`. Changing it signs everybody out |
 | `MA_GOOGLE_CLIENT_ID` | the OAuth 2.0 Web application client id. Leave it empty and the service runs fine — everyone just stays anonymous |
 | `MA_ADMIN_USERNAME`, `MA_ADMIN_PASSWORD_HASH` | the admin portal's one login. The hash, not the password, base64-encoded — paste what `bun run admin:hash-password` prints. Empty means admin sign-in is refused |
@@ -129,7 +129,6 @@ Every variable is read once in `api/plugins/env.ts` and reached through
 | Variable | Notes |
 |---|---|
 | `NEXT_PUBLIC_API_BASE_URL` | the API origin. Public by design — the browser calls it |
-| `NEXT_PUBLIC_SPEECH_TO_SPEECH_URL` | the live voice socket, e.g. `ws://127.0.0.1:8766/v1/realtime` |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | same value as `MA_GOOGLE_CLIENT_ID`. Empty means the sign-in panel says so |
 
 **`admin/.env.local`** — server-side only, nothing here is `NEXT_PUBLIC`.
@@ -185,7 +184,6 @@ serializer, not just validation, so they are always current.
 | `POST /v1/auth/google` | trade a Google credential for a session token |
 | `GET /v1/auth/session` | the account behind the session token on the request |
 | `GET`/`POST /v1/consent` | read and record acceptance of the terms |
-| `POST /v1/voice/sessions` | mint the routing marker for one live voice session |
 | `GET /v1/relationships/:avatarId` | what one avatar remembers about the signed-in caller, and their message count |
 | `DELETE /v1/relationships/:avatarId` | that avatar forgets the caller |
 | `DELETE /v1/relationships` | every avatar forgets the caller |
@@ -194,7 +192,6 @@ serializer, not just validation, so they are always current.
 | `GET /v1/me/avatar/visitors/:visitorKey` | one visitor's conversations with the owner's avatar, read-only |
 | `GET`/`PATCH /v1/me/weekly-summary` | the owner's weekly email switch and time zone |
 | `POST /v1/weekly-summary/unsubscribe?token=` | stop the weekly email without signing in |
-| `POST /v1/chat/completions` | the OpenAI-compatible endpoint the voice service calls |
 | `POST /v1/admin/sessions` | admin sign-in, rate limited |
 | `GET /v1/admin/avatars?listing=` | avatars by listing state, for moderation |
 | `PATCH /v1/admin/avatars/:avatarId` | list or decline an avatar |
@@ -227,7 +224,7 @@ launch ──► live at /<handle> straight away, listing: pending
 admin ──────┼──► listed   → appears in the directory at /
             └──► declined → stays reachable by link, not listed
 owner edits the bio ──► back to pending
-owner pauses ──► page says so; chat and voice refuse
+owner pauses ──► page says so; chat refuses
 ```
 
 Every turn rebuilds the persona prompt from the avatar document
@@ -349,46 +346,7 @@ everybody stays anonymous — the sign-in panel says as much.
 
 ---
 
-## Voice input
-
-Holding the mic button talks to the avatar over a **live voice session**. A
-standalone speech-to-speech service owns the microphone, voice-activity
-detection, transcription and synthesis, and calls this API as its language
-model. This API owns the persona, the history and the persistence, so a spoken
-turn and a typed turn land in the same thread.
-
-```
-browser ──ws (audio)──► speech-to-speech service ──POST /v1/chat/completions──► this API
-        ◄──── audio ─── (its own TTS)            ◄──── reply text ────────────
-```
-
-Nothing in the incoming `messages` is trusted except the latest transcript: the
-real system prompt is rebuilt server-side every time. Routing is the
-`ma-route:` marker in `api/lib/voice/route-marker.ts`, smuggled through the
-realtime session's `instructions` because the service has no per-session
-routing channel of its own. A warm-up request arrives with no marker and must
-get a canned completion, never an error, or the service fails to boot.
-`MA_S2S_API_KEY` is the bearer token it presents.
-
-Browser-side, `lib/voice/realtime-client.ts` and the worklets in
-`public/worklets/` are transport only. The gesture lives in
-`hooks/useLiveVoice.ts`: the socket is opened once and thereafter only
-`setMicrophoneEnabled` is toggled, because a permission prompt and a handshake
-are far too much to pay on every press. **Releasing the button does not cut the
-audio** — the microphone stays open for a short tail so the service hears the
-silence it uses to detect end-of-turn, and closes early once the avatar starts
-speaking.
-
-A spoken turn is persisted by this API on the service's behalf, so the browser
-renders the transcripts optimistically and then re-reads the thread.
-
-Note the consequence: **spoken replies are voiced by the speech-to-speech
-service's own TTS, not by the Kokoro seam below.** Kokoro speaks typed replies
-only. Unifying the two voices is the job of whatever replaces Kokoro.
-
----
-
-## Spoken replies in typed chat
+## Spoken replies
 
 The avatar speaks by default; the speaker button in the composer mutes it and
 the choice is remembered per device. Muting sends `speak: false` with the
@@ -480,8 +438,7 @@ source files* setting. Set `MA_API_BASE_URL` and `MA_WEB_BASE_URL`. Its server
 calls the API, so its origin does not go in `MA_WEB_ORIGIN`.
 
 **`api/` → anywhere that runs Bun** (Fly, Railway, EC2). Not Vercel:
-`POST /v1/chats` holds an open stream for the length of a turn, and Stage 3 adds
-a long-lived voice gateway. Whatever origin it lands on must be listed in
+`POST /v1/chats` holds an open stream for the length of a turn. Whatever origin it lands on must be listed in
 `MA_WEB_ORIGIN`.
 
 ---
@@ -492,10 +449,10 @@ a long-lived voice gateway. Whatever origin it lands on must be listed in
 |---|---|---|---|
 | **1** ✅ | chat shell + text chat | none | none |
 | **2** ✅ | voice out — the avatar speaks | none | TTS |
-| **3** ✅ | voice in — hold-to-speak dictation | none | STT + TTS |
-| **4** ✅ | Google sign-in, per-user threads, consent | Google | both |
-| **5** ✅ | long-term memory and return reminders | Google | both |
-| **OV** ✅ | owners read their visitors; weekly summary email | Google | both |
-| **6** | RAG over each avatar owner's corpus, web search, feedback | Google | both |
+| **3** ❌ | voice in — hold-to-speak, built then removed | | |
+| **4** ✅ | Google sign-in, per-user threads, consent | Google | TTS |
+| **5** ✅ | long-term memory and return reminders | Google | TTS |
+| **OV** ✅ | owners read their visitors; weekly summary email | Google | TTS |
+| **6** | RAG over each avatar owner's corpus, web search, feedback | Google | TTS |
 
 `docs/ROADMAP.md` has the detail for each, including what Stage 1 deliberately left out.

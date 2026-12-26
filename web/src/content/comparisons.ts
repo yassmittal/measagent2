@@ -81,7 +81,7 @@ export const COMPARISONS: Record<ComparisonSlug, ComparisonCopy> = {
       },
       {
         feature: 'Voice',
-        ours: 'Replies are read out loud, in one computer voice shared by every avatar. Speaking back to an avatar is coming soon.',
+        ours: 'Replies are read out loud, in one computer voice shared by every avatar. Visitors type. They can’t speak to an avatar.',
         theirs: {
           text: '“Voice Calling + Chat” is listed on every plan, from Free up.',
           sourceUrl: DELPHI_PRICING_URL,

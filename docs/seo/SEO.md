@@ -160,8 +160,8 @@ to Yash, not done.
   would break the sizing rule, and the photo is 96px.
 - ~~A Content-Security-Policy~~ **Reversed 2026-09-28.** Live voice is off, so the
   risk that deferred it is gone. `web/next.config.ts` now ships a static-compatible
-  CSP as **Report-Only**: api origin and (when set) the voice socket origin derived
-  from their env vars, `media-src blob:` for spoken replies, the Google sign-in
+  CSP as **Report-Only**: the api origin derived from its env var (live voice
+  and its socket origin were removed 2026-12-26), `media-src blob:` for spoken replies, the Google sign-in
   hosts, COOP `same-origin-allow-popups`, and `X-Robots-Tag: noindex` on the owner
   pages. Switch it to enforced after these live checks show no reports in the
   console: a spoken reply plays, Google sign-in completes, the directory and an
@@ -306,9 +306,6 @@ My first pass at the new CSS failed contrast in nine places; all are fixed.
   yourself before deploying.**
 - **Anything deployed.** No Rich Results Test, Search Console or real crawl. The
   URLs to paste are in `OFF-PAGE.md` §1.
-- **Hold-to-speak after the new headers.** `Permissions-Policy: microphone=(self)`
-  allows the page itself. Nothing loads the microphone in an iframe, but I did not
-  talk to an avatar through the speech service.
 - **Whether AI answers cite the site.** That can only be measured after indexing.
 
 ---

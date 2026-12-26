@@ -46,10 +46,10 @@ auth, as requested.
 |---|---|---|---|---|
 | **1** ✅ | Chat shell + working text chat against a local persona | none | none | in-thread only |
 | **2** ✅ | Voice out (avatar speaks) | none | TTS | in-thread |
-| **3** ✅ | Voice in (hold-to-speak dictation) | none | STT + TTS | in-thread |
-| **4** ✅ | Google sign-in, per-user threads, consent screen | Google | both | per-user threads |
-| **5** ✅ | Long-term memory (`relationship`) + return reminders | Google | both | cross-thread |
-| **6** | RAG over your own corpus, Tavily search, feedback/analytics | Google | both | full |
+| **3** ❌ | Voice in (hold-to-speak). Built, switched off 2026-09-19, removed 2026-12-26 | none | | in-thread |
+| **4** ✅ | Google sign-in, per-user threads, consent screen | Google | TTS | per-user threads |
+| **5** ✅ | Long-term memory (`relationship`) + return reminders | Google | TTS | cross-thread |
+| **6** | RAG over your own corpus, Tavily search, feedback/analytics | Google | TTS | full |
 
 Stage 1's layout was settled before Stage 2 began, on purpose: retrofitting
 layout under a working voice pipeline is much harder than the reverse.
@@ -108,7 +108,6 @@ web/src/styles/
   journey.css     # .journey-*, .live-progress, .live-turn-stop
   composer.css    # .composer-row, .composer-input, .composer-send, .composer-voice
   avatar.css      # .avatar-panel, .avatar-panel-bio, .avatar-panel-name
-  voice.css       # .ptt-bar, .wave
   settings.css    # .settings-*, .profile-*
   feedback.css    # .feedback-*, .msg-actions
   ...
@@ -118,13 +117,13 @@ web/src/styles/
 
 Rules are written flat — no nesting, one class per element — and every
 component is named after the class it owns: `.thread` → `ConversationThread`,
-`.composer-row` → `MessageComposer`, `.ptt-bar` → `PushToTalkBar`. So a class
+`.composer-row` → `MessageComposer`, `.avatar-panel` → `AvatarPanel`. So a class
 name is a two-way index: grep it and you find the rule and the markup that
 uses it.
 
 Build order, roughly by weight of the class families present:
 
-`thread` / `msg` → `composer` → `avatar` panel → `ptt` / `live` →
+`thread` / `msg` → `composer` → `avatar` panel → `live` →
 `feedback` → `settings` / `profile` → `journey` → `relationship` →
 `consent` → `auth` → `legal`
 
@@ -163,10 +162,10 @@ port.
 | `GET  /v1/chats/:threadId` | 4 | load one thread |
 | `POST /v1/tts` | 2 | synthesize speech for a text span |
 | `GET  /v1/stt/token` | 3 | mint an ephemeral STT token |
-| `POST /v1/chat/completions` | 3 | OpenAI-compatible endpoint for live voice (see §6.3) |
+| ~~`POST /v1/chat/completions`~~ | 3 | OpenAI-compatible endpoint for live voice (see §6.3). Removed with voice input |
 | `POST /v1/auth/google` | 4 | trade a Google credential for a session |
 | `GET  /v1/auth/session` | 4 | the account behind a session token |
-| `POST /v1/voice/sessions` | 4 | mint a live-voice routing marker |
+| ~~`POST /v1/voice/sessions`~~ | 4 | mint a live-voice routing marker. Removed with voice input |
 | `POST /v1/feedback` | 6 | thumbs up/down on a message |
 | `GET/POST /v1/consent` | 4 | consent record |
 | `GET  /v1/avatars` | MP | the directory: reviewed, live avatars |
@@ -288,6 +287,12 @@ token-minting shape is standard. The rule it was built around still stands:
 **never proxy audio through Fastify.**
 
 ### 6.3 Live (speech-to-speech) mode — reuse the gateway pattern
+
+> **Removed 2026-12-26.** This mode shipped as Stage 3, was switched off on the
+> live site on 2026-09-19 (the s2s service had nowhere to run beside the
+> deployed api), and was then deleted end to end: routes, marker, browser
+> client, worklets and push-to-talk bar. What follows is the design as it was.
+
 This is the genuinely clever bit in sui-sentinal and worth copying wholesale.
 A standalone s2s service owns VAD/STT/TTS and the realtime protocol, and calls
 back into Fastify at `POST /v1/chat/completions` — an **OpenAI-compatible
@@ -334,8 +339,8 @@ testable and is already how sui-sentinal is structured.
   `shouldAutoPlayReply`.
 - React components are nouns naming what is on screen, matching the CSS class
   they own: `.thread` → `ConversationThread`, `.composer-row` → `MessageComposer`,
-  `.ptt-bar` → `PushToTalkBar`, `.avatar-panel` → `AvatarPanel`.
-- Hooks say what they give you: `useSpeechPlayback`, `useMicrophoneStream`,
+  `.avatar-panel` → `AvatarPanel`.
+- Hooks say what they give you: `useSpeechPlayback`,
   `useThreadMessages`. Not `useAudio`, `useChat2`.
 - No abbreviations that aren't domain-standard. `stt`/`tts` are fine (they are
   the domain terms and already used in sui-sentinal); `msg`, `usr`, `cfg`,
@@ -376,7 +381,6 @@ dashboard-issued and expire in ~2 weeks"`). That density and that tone.
 | Fly/Railway/EC2 | 1 | Fastify service |
 | HuggingFace | 2 | `HF_TOKEN`, Kokoro TTS — you already have this working |
 | ElevenLabs | 2.5 | voice cloning; paid tier required for cloning |
-| 100ms | 3 | only if we do live s2s mode |
 | Tavily | 6 | web search tool, free tier exists |
 | PostHog + Sentry | 6 | both have usable free tiers |
 

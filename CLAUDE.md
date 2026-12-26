@@ -62,9 +62,8 @@ mongoexport --uri "mongodb://127.0.0.1:27018/measagent" --collection messages --
 
 ## Stage
 
-Stages 1-5 are done: the chat shell with working text chat, spoken replies
-streamed as `audio_delta` spans alongside the text, hold-to-speak voice input,
-Google sign-in with per-account conversations, and long-term memory with return
+Stages 1, 2, 4 and 5 are done: the chat shell with working text chat, spoken replies
+streamed as `audio_delta` spans alongside the text, Google sign-in with per-account conversations, and long-term memory with return
 reminders (`docs/decisions/stage-5-memory.md` has the reasoning). On top of that the product is
 **multi-person** (`docs/decisions/multi-person.md` has the reasoning): `/` is a directory of
 listed avatars, `/[handle]` is the chat with one avatar, `/launch` launches or
@@ -77,46 +76,18 @@ specified in `docs/ROADMAP.md` §1. Stage 2.5 was investigated and dropped —
 `docs/decisions/stage-2.5-dropped.md` says why, and records three things about voice that are wrong in
 older docs.
 
-Voice input (Stage 3) is **switched off since 2026-09-19** and the push-to-talk
-bar says "coming soon" instead. The speech-to-speech service it needs has
-nowhere to run beside the deployed api, so on the live site the button could
-only fail. `IS_LIVE_VOICE_ENABLED` in `web/src/lib/voice/availability.ts` is the
-whole switch, and the copy on the content pages says replies are read out loud
-but speaking back is coming. Spoken replies (Stage 2) are unaffected. What
-follows describes the pipeline that flag turns back on.
-
-Voice input is **hold-to-speak over a live voice session**, and it is
-a third pipeline: the standalone speech-to-speech service owns the microphone,
-voice-activity detection, transcription and synthesis, and calls
-`POST /v1/chat/completions` as its language model. This api owns the persona,
-the history and the persistence — nothing in the incoming `messages` is trusted
-except the latest transcript, so a spoken turn and a typed turn land in the same
-thread. Routing is the `ma-route:` marker in `lib/voice/route-marker.ts`,
-smuggled through the realtime session's `instructions` because the service has
-no per-session routing channel of its own.
-
-The browser side is `web/src/lib/voice/realtime-client.ts` plus the worklets in
-`web/public/worklets/` — transport only, no product logic. The gesture is
-`hooks/useLiveVoice.ts`: it opens the socket once and thereafter only toggles
-`setMicrophoneEnabled`, because a permission prompt and a handshake are far too
-much to pay on every press. **Releasing the button does not cut the audio** —
-the microphone stays open for a short tail so the service hears the silence it
-uses to detect end-of-turn, and closes early once the avatar starts speaking.
-
-A spoken turn is persisted by the api on the service's behalf, so the browser
-renders the transcripts optimistically and then re-reads the thread.
-
-Since Stage 4 the marker is **a token the api signed**, fetched from
-`POST /v1/voice/sessions`, not a JSON object the browser assembles. The browser
-opens the realtime session itself, so an owner id it could write into that
-string would not be an owner id at all. Ownership is proved once when the marker
-is minted; `chat-completions.ts` verifies the signature and trusts nothing else
-in the request but the latest transcript.
+Voice input (Stage 3, hold-to-speak over a standalone speech-to-speech
+service) was **removed end to end on 2026-12-26**. It had been switched off on
+the live site since 2026-09-19 because that service had nowhere to run beside
+the deployed api. There is no `/v1/voice/sessions`, no `/v1/chat/completions`,
+no push-to-talk bar and no microphone permission. Older docs and decision
+records still describe it; treat them as history. Spoken replies (Stage 2) are
+unaffected.
 
 Stage 5's memory is **per visitor per avatar**, and only for signed-in visitors
 who have accepted the terms. Nothing about it happens inside a turn except one
-read and one bookkeeping write, both in `handlers/chats/turn-memory.ts`, which
-typed chat and live voice share — **a failing memory never fails a turn**, the
+read and one bookkeeping write, both in `handlers/chats/turn-memory.ts` —
+**a failing memory never fails a turn**, the
 same rule as voice. The summarising and the reminders run in a timer inside the
 api (`plugins/background-jobs.ts` → `jobs/`), with work claimed by a lease in
 MongoDB so several instances never do it twice. Remembered text reaches the
@@ -197,7 +168,7 @@ plugins/*.ts                   env, mongo, cors, docs, indexes, background jobs
 
 - Components are nouns naming what is on screen, matching the CSS class they
   own: `.thread` → `ConversationThread`, `.composer-row` → `MessageComposer`,
-  `.avatar-panel` → `AvatarPanel`, `.ptt-bar` → `PushToTalkBar`.
+  `.avatar-panel` → `AvatarPanel`.
 - Hooks say what they give you: `useThinkingPhrase`, not `usePhrase`.
 - Client components only where interactivity demands it; the shell stays server
   rendered.
@@ -274,10 +245,10 @@ on a thread is also the key of the `users` collection.
 the order matters on the request right after a sign-in, when the browser still
 sends both. Handlers call `readCaller`; nothing reads the headers itself.
 
-Every token the api signs carries a `purpose` — `session`, `voice-session`,
-`admin-session` or `weekly-summary-unsubscribe` (`lib/auth/token-purpose.ts`) —
-and each verifier accepts only its own. All of them share one secret, so without
-the claim a voice marker would pass as a sign-in.
+Every token the api signs carries a `purpose` — `session`, `admin-session` or
+`weekly-summary-unsubscribe` (`lib/auth/token-purpose.ts`) — and each verifier
+accepts only its own. All of them share one secret, so without the claim an
+unsubscribe token would pass as a sign-in.
 
 Sign-in is **optional**, and every route that takes a device id still does.
 Google's credential is verified by `google-auth-library` in
@@ -333,9 +304,8 @@ keywords, calendar, off-page playbook and measurement. Rules new work keeps:
 - **`web/public/google2d0134d554a0af0d.html` verifies Search Console.** Never
   delete or rename it.
 - **`web/next.config.ts` sends a Content-Security-Policy, Report-Only for now.** No
-  nonce (it would make every static page dynamic). The api and voice origins are
-  derived from `NEXT_PUBLIC_API_BASE_URL` and `NEXT_PUBLIC_SPEECH_TO_SPEECH_URL`, so
-  turning voice back on needs only that variable set. A new third-party script, frame,
+  nonce (it would make every static page dynamic). The api origin is derived from
+  `NEXT_PUBLIC_API_BASE_URL`. A new third-party script, frame,
   image host or fetch must be added there. Enforce it once a live spoken reply and a
   live sign-in show no reports.
 
@@ -354,8 +324,7 @@ server-side only; its server calls the api, so its origin does not go in
 `MA_WEB_ORIGIN`. The api needs `MA_ADMIN_USERNAME` and `MA_ADMIN_PASSWORD_HASH`.
 
 **`api/` → anywhere that runs Bun** (Fly, Railway, EC2). It is not deployable to
-Vercel: `POST /v1/chats` holds an open SSE stream for the length of a turn, and
-Stage 3 adds a long-lived voice gateway. Whatever origin it lands on has to be
+Vercel: `POST /v1/chats` holds an open SSE stream for the length of a turn. Whatever origin it lands on has to be
 listed in `MA_WEB_ORIGIN` — see `api/.env.example` for the full set of vars. The weekly summary
 needs `MA_RESEND_API_KEY`, `MA_EMAIL_FROM` (on a domain verified in Resend),
 `MA_WEB_BASE_URL` and `MA_API_PUBLIC_URL`; without the first two it simply does

@@ -58,7 +58,7 @@ Check each community's rules **on the day** — they change. Never ask for upvot
 | # | Where | Angle | Link it earns |
 |---|---|---|---|
 | 1 | **Your own X and LinkedIn** | Build-in-public: why you built it, what you learned | Social (nofollow), referral, brand searches |
-| 2 | **Show HN** | The technical story: speech-to-speech with the api owning persona and history, memory written by a background pass under a lease, identity-bound avatars | news.ycombinator.com (nofollow) — high referral, often picked up by aggregators that do link |
+| 2 | **Show HN** | The technical story: spoken replies streamed beside the text, memory written by a background pass under a lease, identity-bound avatars | news.ycombinator.com (nofollow) — high referral, often picked up by aggregators that do link |
 | 3 | **Indie Hackers** (product page + a post) | Solo builder, free while in early access, what owners get back | Product page link (check whether it is followed) |
 | 4 | **Product Hunt** | "Your AI avatar answers people, and you still hear what matters" | producthunt.com product page; widely scraped by AI-tool directories |
 | 5 | **r/SideProject**, then **r/artificial** if allowed | Show-and-tell, ask for feedback on the owner view | Referral; Reddit threads are heavily cited by AI answers |
@@ -94,14 +94,14 @@ too.
 > Title: Show HN: meAsAgent – an AI avatar of yourself that tells you who needs you
 >
 > I kept getting the same questions and couldn't answer everyone, so I built an
-> AI avatar people can talk to at a link (text, or hold-to-speak voice).
+> AI avatar people can talk to at a link, with its replies read out loud.
 >
 > A few things that were interesting to build:
 > - The avatar can only be of the Google account that launches it — there is no
 >   name or photo field to lie in.
-> - Voice runs through a separate speech-to-speech service that calls our api as
->   its model; the api signs a per-session token so the browser can't choose whose
->   history it writes to.
+> - Replies are spoken as they are written: each finished sentence is
+>   synthesized and streamed in the same SSE response as the text, and a failing
+>   voice never fails a turn.
 > - Memory is per visitor per avatar, written by a background pass after a
 >   conversation goes quiet, claimed with a lease in MongoDB so several instances
 >   never do it twice. A failing memory never fails a turn.

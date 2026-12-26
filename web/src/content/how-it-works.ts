@@ -30,7 +30,7 @@ export const HOW_IT_WORKS_PAGE: ContentPageCopy = {
     {
       heading: 'What visitors get',
       paragraphs: [
-        'Anyone with the link can talk to your avatar without an account. They type, and the avatar can read its replies out loud. Every avatar uses the same computer voice. It doesn’t copy yours. Speaking back to it is coming soon.',
+        'Anyone with the link can talk to your avatar without an account. They type, and the avatar can read its replies out loud. Every avatar uses the same computer voice. It doesn’t copy yours.',
         'People who sign in and accept the terms are remembered. When a chat ends, the avatar keeps a short note of what they said, what they care about and anything left open. Next time, it picks up from there. If something was left open and they come back after a while, it follows up once. Notes stay with one avatar. What someone tells one avatar never reaches another.',
         'Someone who signed in can see what an avatar remembers about them and make it forget. Chats without an account are never remembered.',
       ],
@@ -96,7 +96,7 @@ export const HOW_IT_WORKS_PAGE: ContentPageCopy = {
     {
       question: 'Can visitors talk to it by voice?',
       answer:
-        'They can hear it. Replies are read out loud, and all avatars use the same computer voice. Your own voice isn’t copied. Speaking to an avatar instead of typing is coming soon.',
+        'They can hear it. Replies are read out loud, and all avatars use the same computer voice. Your own voice isn’t copied. Visitors type to it. They can’t speak to it.',
     },
     {
       question: 'Do I need to upload documents or train it?',
