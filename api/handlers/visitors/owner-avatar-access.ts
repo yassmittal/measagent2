@@ -32,11 +32,7 @@ export async function loadOwnerAvatarAccess(
     return null;
   }
 
-  const db = server.mongo.db;
-  if (db === undefined) {
-    reply.serviceUnavailable('Storage is not available');
-    return null;
-  }
+  const db = server.db;
 
   const [owner, avatar] = await Promise.all([
     usersCollection(db).findOne({ _id: ownerId }),

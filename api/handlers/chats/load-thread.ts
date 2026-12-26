@@ -20,10 +20,7 @@ export async function loadThread(
     return reply.badRequest('Sign in, or send a valid x-device-id header');
   }
 
-  const db = this.mongo.db;
-  if (db === undefined) {
-    return reply.serviceUnavailable('Storage is not available');
-  }
+  const db = this.db;
 
   const thread = await threadsCollection(db).findOne({
     _id: request.params.chatId,

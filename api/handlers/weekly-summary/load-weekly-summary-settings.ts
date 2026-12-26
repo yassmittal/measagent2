@@ -15,10 +15,7 @@ export async function loadWeeklySummarySettings(
     return reply.unauthorized('Not signed in');
   }
 
-  const db = this.mongo.db;
-  if (db === undefined) {
-    return reply.serviceUnavailable('Storage is not available');
-  }
+  const db = this.db;
 
   const [owner, avatar] = await Promise.all([
     usersCollection(db).findOne({ _id: ownerId }),

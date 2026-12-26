@@ -24,10 +24,7 @@ export async function loadRelationship(
     return reply.unauthorized('Not signed in');
   }
 
-  const db = this.mongo.db;
-  if (db === undefined) {
-    return reply.serviceUnavailable('Storage is not available');
-  }
+  const db = this.db;
 
   const { avatarId } = request.params;
   const avatar = await avatarsCollection(db).findOne({ _id: avatarId }, { projection: { _id: 1 } });

@@ -14,10 +14,7 @@ export async function loadConsent(
     return reply.unauthorized('Not signed in');
   }
 
-  const db = this.mongo.db;
-  if (db === undefined) {
-    return reply.serviceUnavailable('Storage is not available');
-  }
+  const db = this.db;
 
   const user = await usersCollection(db).findOne({ _id: ownerId });
   if (user === null) {

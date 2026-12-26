@@ -36,10 +36,7 @@ export async function sendMessage(
     return reply.badRequest('`text` must not be empty');
   }
 
-  const db = this.mongo.db;
-  if (db === undefined) {
-    return reply.serviceUnavailable('Storage is not available');
-  }
+  const db = this.db;
 
   // The request only names the avatar. Everything the model is told about it
   // is read back from the database here, so no field a visitor can send

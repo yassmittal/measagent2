@@ -35,10 +35,7 @@ export async function updateOwnAvatar(
     }
   }
 
-  const db = this.mongo.db;
-  if (db === undefined) {
-    return reply.serviceUnavailable('Storage is not available');
-  }
+  const db = this.db;
 
   const [owner, current] = await Promise.all([
     usersCollection(db).findOne({ _id: ownerId }),

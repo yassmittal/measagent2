@@ -17,8 +17,7 @@ import { getErrorMessage } from '../shared/errors.js';
  */
 export default fp(
   async (fastify) => {
-    const db = fastify.mongo.db;
-    if (db === undefined) return;
+    const db = fastify.db;
 
     try {
       await threadsCollection(db).createIndex({ userId: 1, avatarId: 1, lastMessageAt: -1 });

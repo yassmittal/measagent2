@@ -16,10 +16,7 @@ export async function reviewAvatar(
   request: FastifyRequest<{ Params: { avatarId: string }; Body: ReviewAvatarRequest }>,
   reply: FastifyReply
 ): Promise<ReviewAvatarResponse | undefined> {
-  const db = this.mongo.db;
-  if (db === undefined) {
-    return reply.serviceUnavailable('Storage is not available');
-  }
+  const db = this.db;
 
   const { avatarId } = request.params;
   const result = await avatarsCollection(db).updateOne(

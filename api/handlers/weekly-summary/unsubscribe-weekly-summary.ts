@@ -27,10 +27,7 @@ export async function unsubscribeWeeklySummary(
     return reply.badRequest('That unsubscribe link is not valid');
   }
 
-  const db = this.mongo.db;
-  if (db === undefined) {
-    return reply.serviceUnavailable('Storage is not available');
-  }
+  const db = this.db;
 
   await usersCollection(db).updateOne(
     { _id: ownerId },

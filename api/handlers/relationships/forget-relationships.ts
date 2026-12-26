@@ -31,10 +31,7 @@ async function forgetForCaller(
     return reply.unauthorized('Not signed in');
   }
 
-  const db = fastify.mongo.db;
-  if (db === undefined) {
-    return reply.serviceUnavailable('Storage is not available');
-  }
+  const db = fastify.db;
 
   // Forgetting something that was never remembered is still a success: the
   // caller asked for a state, and that state now holds.

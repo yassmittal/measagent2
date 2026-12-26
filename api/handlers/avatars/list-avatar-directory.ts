@@ -17,10 +17,7 @@ export async function listAvatarDirectory(
   _request: FastifyRequest,
   reply: FastifyReply
 ): Promise<AvatarDirectoryResponse | undefined> {
-  const db = this.mongo.db;
-  if (db === undefined) {
-    return reply.serviceUnavailable('Storage is not available');
-  }
+  const db = this.db;
 
   const listedAvatars = await findAvatarsWithOwners(
     db,

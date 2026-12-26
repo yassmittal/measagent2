@@ -37,10 +37,7 @@ export async function signInWithGoogle(
     return reply.serviceUnavailable('Sign-in is not configured');
   }
 
-  const db = this.mongo.db;
-  if (db === undefined) {
-    return reply.serviceUnavailable('Storage is not available');
-  }
+  const db = this.db;
 
   let identity: GoogleIdentity;
   try {

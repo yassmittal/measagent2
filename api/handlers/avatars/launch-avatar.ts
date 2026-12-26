@@ -49,10 +49,7 @@ export async function launchAvatar(
     return reply.badRequest('`websiteUrl` must be a full https:// address');
   }
 
-  const db = this.mongo.db;
-  if (db === undefined) {
-    return reply.serviceUnavailable('Storage is not available');
-  }
+  const db = this.db;
 
   const owner = await usersCollection(db).findOne({ _id: ownerId });
   if (owner === null) {

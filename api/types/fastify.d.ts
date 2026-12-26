@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import type { Db } from 'mongodb';
 
 /**
  * Every decorator this service adds is declared here. Add to this file rather
@@ -7,6 +8,8 @@ import type { FastifyInstance } from 'fastify';
  */
 declare module 'fastify' {
   interface FastifyInstance {
+    /** The connected database, decorated in `plugins/mongodb.ts`. */
+    db: Db;
     config: {
       MA_HOST: string;
       MA_PORT: string;

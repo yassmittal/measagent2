@@ -18,10 +18,7 @@ export async function loadAvatarProfile(
   request: FastifyRequest<{ Params: { handle: string } }>,
   reply: FastifyReply
 ): Promise<AvatarProfileResponse | undefined> {
-  const db = this.mongo.db;
-  if (db === undefined) {
-    return reply.serviceUnavailable('Storage is not available');
-  }
+  const db = this.db;
 
   const avatarWithOwner = await findAvatarWithOwner(db, { handle: request.params.handle });
   if (avatarWithOwner === null) {

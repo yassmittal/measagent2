@@ -22,10 +22,7 @@ export async function updateWeeklySummarySettings(
     return reply.unauthorized('Not signed in');
   }
 
-  const db = this.mongo.db;
-  if (db === undefined) {
-    return reply.serviceUnavailable('Storage is not available');
-  }
+  const db = this.db;
 
   const { isEnabled, timeZone } = request.body;
   if (timeZone !== undefined && !isValidTimeZone(timeZone)) {

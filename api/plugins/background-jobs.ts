@@ -24,8 +24,8 @@ import { getErrorMessage } from '../shared/errors.js';
  */
 export default fp(
   async (fastify) => {
-    const db = fastify.mongo.db;
-    if (db === undefined || !isChatModelConfigured()) return;
+    const db = fastify.db;
+    if (!isChatModelConfigured()) return;
 
     const email: EmailSettings = {
       apiKey: fastify.config.MA_RESEND_API_KEY,

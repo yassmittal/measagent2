@@ -14,10 +14,7 @@ export async function acceptConsent(
     return reply.unauthorized('Not signed in');
   }
 
-  const db = this.mongo.db;
-  if (db === undefined) {
-    return reply.serviceUnavailable('Storage is not available');
-  }
+  const db = this.db;
 
   const acceptedAt = new Date();
   const result = await usersCollection(db).updateOne(
