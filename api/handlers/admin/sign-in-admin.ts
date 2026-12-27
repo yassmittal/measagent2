@@ -15,8 +15,10 @@ const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
  * `POST /v1/admin/sessions` — the admin portal's sign-in.
  *
  * Called by the portal's own server, never a browser, which is why this route
- * needs no CORS origin. It is rate limited per address, since a password is
- * the only thing standing between a guesser and the directory.
+ * needs no CORS origin. It is rate limited per visitor address, since a password
+ * is the only thing standing between a guesser and the directory. The portal
+ * forwards that address and proves who it is (`resolveAdminSignInKey`), so one
+ * guesser cannot use up the budget the real admin signs in with.
  */
 export async function signInAdmin(
   this: FastifyRequest['server'],

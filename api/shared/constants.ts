@@ -77,5 +77,5 @@ export const WEEKLY_SUMMARY_UNSUBSCRIBE_LIFETIME = '400d';
 export const THREAD_LIST_LIMIT = 50;
 /** A working session, not a sign-in to keep: short, because it can change what the directory shows. */
 export const ADMIN_SESSION_LIFETIME_HOURS = 12;
-/** Admin sign-in attempts allowed per client address before it is refused for the window. */
+/** Admin sign-in attempts allowed per visitor address before it is refused for the window. */
 export const ADMIN_SIGN_IN_RATE_LIMIT = Object.freeze({ max: 5, timeWindow: '15 minutes' });

@@ -2,6 +2,7 @@
 
 import type { ReviewAvatarRequest } from '@measagent/shared/admin';
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { reviewAvatar, signInAdmin } from '@/lib/admin-api';
 import {
@@ -23,7 +24,7 @@ export async function signInAction(
   const username = String(formData.get('username') ?? '').trim();
   const password = String(formData.get('password') ?? '');
 
-  const result = await signInAdmin(username, password);
+  const result = await signInAdmin(username, password, await readClientAddress());
   if (result.status === 'refused') return { error: result.reason, username };
 
   await writeAdminSessionToken(
@@ -31,6 +32,23 @@ export async function signInAction(
     new Date(result.session.sessionExpiresAt),
   );
   redirect('/');
+}
+
+/**
+ * The visitor's address as the host reports it. Vercel overwrites both headers
+ * with the real client, so they can be believed there. Anywhere that passes a
+ * client's own `x-forwarded-for` through, a guesser could pick a fresh address
+ * per attempt, so do not deploy the portal behind such a host with the secret set.
+ * Absent locally, which just means attempts share one budget.
+ */
+async function readClientAddress(): Promise<string | null> {
+  const requestHeaders = await headers();
+  const address =
+    requestHeaders.get('x-real-ip') ??
+    requestHeaders.get('x-forwarded-for')?.split(',')[0] ??
+    null;
+  const trimmedAddress = address?.trim() ?? '';
+  return trimmedAddress === '' ? null : trimmedAddress;
 }
 
 const REVIEW_DECISIONS: ReadonlyArray<ReviewAvatarRequest['listing']> = [

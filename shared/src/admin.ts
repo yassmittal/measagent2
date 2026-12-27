@@ -1,6 +1,17 @@
 import type { AvatarListing, OwnAvatar } from './avatars.js';
 
-/** Imported as `@measagent/shared/admin`. Types only, so the `.js` import is erased. */
+/**
+ * Imported as `@measagent/shared/admin`. Types, plus the two header names the
+ * portal and the api must agree on; the `.js` import is type-only and erased.
+ */
+
+/**
+ * How the portal's server proves to the api that it is the portal, so the api
+ * may believe the visitor address it forwards. Without both, sign-in attempts
+ * are counted against the portal's own address and share one budget.
+ */
+export const ADMIN_PORTAL_SECRET_HEADER = 'x-admin-portal-secret';
+export const ADMIN_CLIENT_ADDRESS_HEADER = 'x-admin-client-address';
 
 export interface AdminSignInRequest {
   username: string;

@@ -116,6 +116,7 @@ Reset the database completely: `bun run db:stop && rm -rf .mongo`.
 | `MA_SESSION_SECRET` | signs the session tokens the browser carries. `openssl rand -hex 32`. Changing it signs everybody out |
 | `MA_GOOGLE_CLIENT_ID` | the OAuth 2.0 Web application client id. Leave it empty and the service runs fine — everyone just stays anonymous |
 | `MA_ADMIN_USERNAME`, `MA_ADMIN_PASSWORD_HASH` | the admin portal's one login. The hash, not the password, base64-encoded — paste what `bun run admin:hash-password` prints. Empty means admin sign-in is refused |
+| `MA_ADMIN_PORTAL_SECRET` | shared with the portal so sign-in is rate limited per visitor, not per portal server. Empty is safe but weaker |
 | `MA_RESEND_API_KEY`, `MA_EMAIL_FROM` | the owners' weekly summary email, through Resend. **Leave both empty locally**: with either empty no summary is written or sent, and the dev api runs against the real database |
 | `MA_RESEND_BASE_URL` | defaults to Resend's API; only set to point tests at a stub that records emails |
 | `MA_WEB_BASE_URL`, `MA_API_PUBLIC_URL` | where the web app and this api are reachable, for the links and the one-click unsubscribe header in the email |
@@ -137,6 +138,7 @@ Every variable is read once in `api/plugins/env.ts` and reached through
 |---|---|
 | `MA_API_BASE_URL` | the API origin the portal's server calls |
 | `MA_WEB_BASE_URL` | where avatar pages live, so a reviewer can open one |
+| `MA_ADMIN_PORTAL_SECRET` | must equal the api's, so the api can rate limit sign-in per visitor |
 
 ---
 
@@ -297,9 +299,12 @@ it for them. Nothing runs without `MA_RESEND_API_KEY` and `MA_EMAIL_FROM`.
 `admin/` is a separate Next.js app with one username and password, both from
 `api/.env`. Signing in trades them for a 12-hour admin token, which the portal's
 server keeps in an httpOnly cookie and uses to call the API — the browser never
-holds it. Sign-in is rate limited per address to 5 attempts in 15 minutes. Behind
-a proxy, every attempt arrives from the portal's server, so the limit is shared:
-a burst of wrong passwords locks the real admin out for the window too.
+holds it. Sign-in is rate limited per visitor address to 5 attempts in 15 minutes.
+Every attempt arrives from the portal's server, so the portal forwards the
+visitor's address and proves it with `MA_ADMIN_PORTAL_SECRET`, set to the same
+value on both sides (`openssl rand -hex 32`). Without it the limit is one budget
+shared by everybody, and a burst of wrong passwords locks the real admin out for
+the window. Set it in production.
 
 ```bash
 bun run admin:hash-password     # paste the printed line into api/.env as-is, then restart the api

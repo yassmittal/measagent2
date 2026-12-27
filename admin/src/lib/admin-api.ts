@@ -1,12 +1,15 @@
-import type {
-  AdminSessionResponse,
-  AvatarForReview,
-  AvatarsForReviewResponse,
-  ReviewAvatarRequest,
+import {
+  ADMIN_CLIENT_ADDRESS_HEADER,
+  ADMIN_PORTAL_SECRET_HEADER,
+  type AdminSessionResponse,
+  type AvatarForReview,
+  type AvatarsForReviewResponse,
+  type ReviewAvatarRequest,
 } from '@measagent/shared/admin';
 import type { AvatarListing } from '@measagent/shared/avatars';
 
 const API_BASE_URL = process.env.MA_API_BASE_URL ?? 'http://127.0.0.1:3010';
+const PORTAL_SECRET = process.env.MA_ADMIN_PORTAL_SECRET ?? '';
 
 export type AdminSignInResult =
   | { status: 'signed-in'; session: AdminSessionResponse }
@@ -16,17 +19,36 @@ export type AdminSignInResult =
 const SIGN_IN_REFUSAL_REASONS: Record<number, string> = {
   400: 'Enter a username and a password.',
   401: 'Wrong username or password.',
-  429: 'Too many attempts. Wait fifteen minutes and try again.',
+  429: 'Too many attempts from your address. Wait fifteen minutes and try again.',
   503: 'Admin sign-in is not configured on the api.',
 };
+
+/**
+ * Every attempt reaches the api from this server, so the api cannot tell two
+ * visitors apart by itself. Forwarding the visitor's address, with the secret
+ * that proves it comes from here, lets the rate limit count one guesser's
+ * attempts without also locking out the real admin. With no secret configured
+ * nothing is forwarded and the api falls back to one shared budget.
+ */
+function buildVisitorHeaders(clientAddress: string | null): Record<string, string> {
+  if (PORTAL_SECRET === '' || clientAddress === null) return {};
+  return {
+    [ADMIN_PORTAL_SECRET_HEADER]: PORTAL_SECRET,
+    [ADMIN_CLIENT_ADDRESS_HEADER]: clientAddress,
+  };
+}
 
 export async function signInAdmin(
   username: string,
   password: string,
+  clientAddress: string | null,
 ): Promise<AdminSignInResult> {
   const response = await fetch(`${API_BASE_URL}/v1/admin/sessions`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: {
+      'content-type': 'application/json',
+      ...buildVisitorHeaders(clientAddress),
+    },
     body: JSON.stringify({ username, password }),
   });
 

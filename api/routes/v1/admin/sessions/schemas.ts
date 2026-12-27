@@ -6,7 +6,7 @@ const schemas = Object.freeze({
     tags,
     description:
       "Exchange the admin portal's username and password for a short-lived admin " +
-      'token. Rate limited per address. Called by the portal server, not a browser.',
+      'token. Rate limited per visitor address, which the portal forwards with a shared secret. Called by the portal server, not a browser.',
     body: {
       type: 'object',
       required: ['username', 'password'],

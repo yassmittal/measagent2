@@ -44,6 +44,10 @@ export default fp(
           // refused, never open. The hash comes from `bun run admin:hash-password`.
           MA_ADMIN_USERNAME: { type: 'string', default: '' },
           MA_ADMIN_PASSWORD_HASH: { type: 'string', default: '' },
+          // Shared with the portal. Lets the api count sign-in attempts per
+          // real visitor instead of per portal server. Empty is safe: the
+          // forwarded address is then ignored and everyone shares one budget.
+          MA_ADMIN_PORTAL_SECRET: { type: 'string', default: '' },
 
           // Stage 5 — long-term memory. Tuned down to seconds in tests so a
           // pass can be watched instead of waited for.
