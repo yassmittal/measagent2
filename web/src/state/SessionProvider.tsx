@@ -61,6 +61,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (isMounted) setStatus('anonymous');
       });
 
+    // This is the cleanup function, react executes this cleanup when the component is unmounted.
     return () => {
       isMounted = false;
     };
