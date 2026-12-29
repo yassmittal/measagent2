@@ -3,6 +3,7 @@
 import type { UserProfile } from '@measagent/shared';
 import Link from 'next/link';
 import { useState } from 'react';
+import { endAllSessions } from '@/lib/auth-client';
 import { formatAbsoluteDate } from '@/lib/format-date';
 import { forgetRelationship } from '@/lib/relationship-client';
 import { BusyButtonLabel } from './BusyButtonLabel';
@@ -13,9 +14,27 @@ interface AccountSettingsProps {
 }
 
 type ForgetEverythingStep = 'idle' | 'confirming' | 'forgetting' | 'forgotten' | 'failed';
+type SignOutEverywhereStep = 'idle' | 'confirming' | 'signing-out' | 'failed';
 
 export function AccountSettings({ user, onSignOut }: AccountSettingsProps) {
   const [forgetStep, setForgetStep] = useState<ForgetEverythingStep>('idle');
+  const [signOutStep, setSignOutStep] = useState<SignOutEverywhereStep>('idle');
+
+  // The same two presses as forgetting: every other device is signed out too,
+  // and nothing here can sign them back in.
+  const signOutEverywhere = async () => {
+    if (signOutStep !== 'confirming') {
+      setSignOutStep('confirming');
+      return;
+    }
+    setSignOutStep('signing-out');
+    try {
+      await endAllSessions();
+      onSignOut();
+    } catch {
+      setSignOutStep('failed');
+    }
+  };
 
   // Two presses rather than a browser dialog: forgetting cannot be undone, and
   // the second press is on the same spot the first one was.
@@ -83,6 +102,31 @@ export function AccountSettings({ user, onSignOut }: AccountSettingsProps) {
           </button>
         ) : null}
         {forgetStep === 'failed' ? (
+          <p className="settings-note">That did not go through. Try again.</p>
+        ) : null}
+      </section>
+
+      <section className="settings-section">
+        <h3 className="settings-section-title">Devices</h3>
+        <p className="settings-note">
+          Signed in somewhere you no longer use, or think someone else has your sign-in?
+          Sign out everywhere, this device included. Your chats and avatar stay.
+        </p>
+        <button
+          type="button"
+          className="settings-forget"
+          onClick={signOutEverywhere}
+          disabled={signOutStep === 'signing-out'}
+        >
+          <BusyButtonLabel isBusy={signOutStep === 'signing-out'}>
+            {signOutStep === 'confirming'
+              ? 'Yes, sign out everywhere'
+              : signOutStep === 'signing-out'
+                ? 'Signing out…'
+                : 'Sign out everywhere'}
+          </BusyButtonLabel>
+        </button>
+        {signOutStep === 'failed' ? (
           <p className="settings-note">That did not go through. Try again.</p>
         ) : null}
       </section>

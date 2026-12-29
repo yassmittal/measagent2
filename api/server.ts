@@ -9,6 +9,7 @@ import indexesPlugin from './plugins/indexes.js';
 import mongodbPlugin from './plugins/mongodb.js';
 import rateLimitPlugin from './plugins/rate-limit.js';
 import sensiblePlugin from './plugins/sensible.js';
+import sessionPlugin from './plugins/session.js';
 import swaggerPlugin from './plugins/swagger.js';
 import swaggerUIPlugin from './plugins/swaggerUI.js';
 
@@ -35,6 +36,8 @@ await fastify.register(rateLimitPlugin);
 // 3. Storage.
 await fastify.register(mongodbPlugin);
 await fastify.register(indexesPlugin);
+// Needs the database: every session token is checked against its account.
+await fastify.register(sessionPlugin);
 await fastify.register(backgroundJobsPlugin);
 
 // 4. Docs — swagger before swagger-ui.

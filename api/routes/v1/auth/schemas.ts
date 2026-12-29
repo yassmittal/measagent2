@@ -52,6 +52,15 @@ const schemas = Object.freeze({
       },
     },
   },
+
+  endAllSessions: {
+    $id: 'end-all-sessions',
+    tags,
+    description:
+      'Sign the account out everywhere. Every session token issued so far, ' +
+      'including the one on this request, stops being accepted.',
+    response: { 204: { type: 'null' } },
+  },
 });
 
 export default schemas;

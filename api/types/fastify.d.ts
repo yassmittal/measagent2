@@ -38,6 +38,15 @@ declare module 'fastify' {
       MA_API_PUBLIC_URL: string;
     };
   }
+
+  interface FastifyRequest {
+    /**
+     * The account behind a session token that is valid and not revoked, or
+     * null. Set once per request in `plugins/session.ts`; read it through
+     * `readSessionOwnerId` or `readCaller`, never directly.
+     */
+    sessionOwnerId: string | null;
+  }
 }
 
 export type { FastifyInstance };

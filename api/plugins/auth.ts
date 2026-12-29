@@ -8,11 +8,11 @@ import { SESSION_LIFETIME_DAYS } from '../shared/constants.js';
  *
  * It is a signed token rather than a row in a sessions collection because the
  * only thing a request needs to establish is which owner is calling, and a
- * signature answers that without a database round trip on every message. The
- * price is that signing out cannot be enforced here — a copied token stays
- * valid until it expires — which is why the lifetime is finite rather than
- * indefinite. If revocation is ever needed, this is the file that grows a
- * denylist.
+ * signature names the owner without a sessions collection. Signing out on one
+ * browser is still just that browser discarding its token. Signing out
+ * everywhere is enforced, though: every token carries the account's session
+ * version, and `plugins/session.ts` refuses any token whose version is no
+ * longer current (`lib/auth/session-version.ts`).
  *
  * The browser sends it as `Authorization: Bearer` rather than a cookie: the api
  * is on a different origin from the web app, and browsers are removing exactly

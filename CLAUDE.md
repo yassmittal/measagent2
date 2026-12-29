@@ -255,8 +255,13 @@ Google's credential is verified by `google-auth-library` in
 `services/google-identity.ts`; what the browser carries afterwards is this
 service's own 30-day token, signed in `plugins/auth.ts` and sent as
 `Authorization: Bearer` rather than a cookie, because the api is on a different
-origin from the web app. There is no sign-out route: the token is not stored
-here, so signing out is the browser discarding it.
+origin from the web app. Signing out on one browser is that browser discarding
+the token. **Signing out everywhere is enforced**: every session token carries
+the account's `sessionVersion`, `plugins/session.ts` checks it once per request
+(`resolveSessionOwnerId`, one read by `_id`), and `DELETE /v1/auth/sessions`
+raises it, so every token signed before stops working at once. Absent reads as
+0 on both the account and the token, so older tokens stay valid until then.
+Handlers keep calling the synchronous `readSessionOwnerId` / `readCaller`.
 
 Consent lives on the user document with the version accepted
 (`CONSENT_TERMS_VERSION`). **Accepted once is accepted for good** — the version

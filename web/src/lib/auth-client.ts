@@ -43,6 +43,24 @@ export async function loadSignedInUser(): Promise<UserProfile | null> {
   return ((await response.json()) as SessionResponse).user;
 }
 
+/**
+ * End every session of this account, this browser's too. The caller still has
+ * to discard the local token: the api has stopped accepting it, but it is
+ * still sitting in storage.
+ */
+export async function endAllSessions(): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/v1/auth/sessions`, {
+    method: 'DELETE',
+    headers: apiIdentityHeaders(),
+  });
+
+  // Already not accepted, which is the state that was asked for.
+  if (response.status === 401) return;
+  if (!response.ok) {
+    throw new ApiRequestError('That did not go through. Try again.', response.status);
+  }
+}
+
 export async function acceptConsent(): Promise<ConsentResponse> {
   const response = await fetch(`${API_BASE_URL}/v1/consent`, {
     method: 'POST',

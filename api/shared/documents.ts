@@ -71,6 +71,12 @@ export interface UserDoc {
    * absent on its own, so read it through `readWeeklySummarySettings`.
    */
   weeklySummary?: { isEnabled?: boolean; timeZone?: string };
+  /**
+   * Every session token is signed with this, and only a token carrying the
+   * current value is accepted. Absent means 0. Read it through
+   * `readSessionVersion` in `lib/auth/session-version.ts`.
+   */
+  sessionVersion?: number;
 }
 
 /**

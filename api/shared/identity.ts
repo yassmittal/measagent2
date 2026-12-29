@@ -1,5 +1,7 @@
 import type { FastifyRequest } from 'fastify';
 import { toDeviceOwnerId } from '../lib/auth/owner-id.js';
+import { isCurrentSessionVersion } from '../lib/auth/session-version.js';
+import { usersCollection } from './collections.js';
 import {
   hasTokenPurpose,
   TOKEN_PURPOSE,
@@ -21,6 +23,7 @@ export interface Caller {
 interface BearerClaims {
   sub?: unknown;
   purpose?: unknown;
+  sessionVersion?: unknown;
 }
 
 /** The verified claims of the bearer token, if it was issued here for `purpose`. */
@@ -41,9 +44,30 @@ function readBearerClaims(request: FastifyRequest, purpose: TokenPurpose): Beare
   }
 }
 
-export function readSessionOwnerId(request: FastifyRequest): string | null {
+/**
+ * The account behind this request's session token, checked against the
+ * account's current session version so a revoked token reads as signed out.
+ *
+ * Async because of that check, so it runs once per request in
+ * `plugins/session.ts` and handlers read the answer through
+ * `readSessionOwnerId`. A token naming an account that no longer exists is not
+ * a session either.
+ */
+export async function resolveSessionOwnerId(request: FastifyRequest): Promise<string | null> {
   const claims = readBearerClaims(request, TOKEN_PURPOSE.session);
-  return typeof claims?.sub === 'string' && claims.sub !== '' ? claims.sub : null;
+  if (typeof claims?.sub !== 'string' || claims.sub === '') return null;
+
+  const user = await usersCollection(request.server.db).findOne(
+    { _id: claims.sub },
+    { projection: { sessionVersion: 1 } }
+  );
+  if (user === null || !isCurrentSessionVersion(claims, user)) return null;
+
+  return claims.sub;
+}
+
+export function readSessionOwnerId(request: FastifyRequest): string | null {
+  return request.sessionOwnerId;
 }
 
 /** The admin portal's token. There is one admin, so the token names no one. */
