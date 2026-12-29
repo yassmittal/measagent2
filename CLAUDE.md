@@ -308,11 +308,11 @@ keywords, calendar, off-page playbook and measurement. Rules new work keeps:
   (`api/lib/chat/plain-writing.ts`).
 - **`web/public/google2d0134d554a0af0d.html` verifies Search Console.** Never
   delete or rename it.
-- **`web/next.config.ts` sends a Content-Security-Policy, Report-Only for now.** No
-  nonce (it would make every static page dynamic). The api origin is derived from
-  `NEXT_PUBLIC_API_BASE_URL`. A new third-party script, frame,
-  image host or fetch must be added there. Enforce it once a live spoken reply and a
-  live sign-in show no reports.
+- **`web/next.config.ts` sends an enforced Content-Security-Policy** (since
+  2026-12-29). No nonce (it would make every static page dynamic). The api origin
+  is derived from `NEXT_PUBLIC_API_BASE_URL`. A new third-party script, frame,
+  image host or fetch must be added there in the same change, or the browser
+  blocks it.
 
 ## Deploying
 

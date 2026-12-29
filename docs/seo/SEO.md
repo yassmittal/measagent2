@@ -338,6 +338,9 @@ My first pass at the new CSS failed contrast in nine places; all are fixed.
   split with `generateSitemaps`, which the entry functions are already shaped for.
   The directory still doesn't paginate (`../decisions/multi-person.md`).
 - **Avatar page LCP on phones** (decision 7).
-- **Enforce the CSP** after the live checks above (it ships Report-Only).
+- ~~Enforce the CSP~~ **Enforced 2026-12-29**, ahead of the live checks above, to
+  limit what an XSS could do with the session token in `localStorage`. Run those
+  checks on the first deploy; if one fails, switch the header back to
+  Report-Only while the missing source is added.
 - **The domain move**: `OFF-PAGE.md` §5 is the runbook. `SITE_URL` is the one
   line of code that changes.

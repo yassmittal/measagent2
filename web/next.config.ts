@@ -36,7 +36,7 @@ function originOf(value: string | undefined): string | null {
 const apiOrigin = originOf(process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:3010');
 
 /**
- * Content-Security-Policy, static-compatible and shipped REPORT-ONLY first.
+ * Content-Security-Policy, static-compatible and ENFORCED since 2026-12-29.
  *
  * Everything the page does is accounted for:
  * - the api is another origin, reached by streamed `fetch` (connect-src);
@@ -46,9 +46,13 @@ const apiOrigin = originOf(process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://local
  *   accounts.google.com/gsi/, and portraits come from Google's photo hosts.
  * No nonce: Next can only nonce a page it renders per request, which would make
  * every static page here dynamic, so its inline RSC scripts need 'unsafe-inline'.
- * Report-Only because a real spoken reply and a real sign-in can only be checked
- * on the deployed site; switch the header name to "Content-Security-Policy" once
- * the live checks in docs/seo/SEO.md show no violations.
+ * So it does not stop an injected inline script from running. What it does stop
+ * is loading script from any other host, and `fetch` sending what a script read
+ * (such as the session token) to any origin not listed in connect-src.
+ * Enforced, a source missing here breaks that feature instead of only being
+ * reported, so a new third-party script, frame, image host or fetch goes here
+ * in the same change that adds it. If a live check fails, the quick way back is
+ * the header name "Content-Security-Policy-Report-Only".
  * See seo-2026/research/E-security-headers.md.
  */
 const BASE_CSP: Directives = {
@@ -104,7 +108,7 @@ const SECURITY_HEADERS = [
   { key: 'X-Frame-Options', value: 'DENY' },
   // Sign in with Google's button opens a popup that has to report back to this window.
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
-  { key: 'Content-Security-Policy-Report-Only', value: contentSecurityPolicy },
+  { key: 'Content-Security-Policy', value: contentSecurityPolicy },
 ];
 
 // An owner's private pages already carry a noindex meta tag; the header covers any
