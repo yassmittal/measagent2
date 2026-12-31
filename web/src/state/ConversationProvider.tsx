@@ -16,7 +16,8 @@ import {
 import { useRelationship } from '@/hooks/useRelationship';
 import { useSpeechPlayback } from '@/hooks/useSpeechPlayback';
 import { writeActiveChatId } from '@/lib/active-chat';
-import { sendMessage } from '@/lib/chat-client';
+import { ApiRequestError } from '@/lib/api-client';
+import { SEND_FAILED_MESSAGE, sendMessage } from '@/lib/chat-client';
 import { loadInitialThread } from '@/lib/initial-thread';
 import { readVoiceMuted, writeVoiceMuted } from '@/lib/voice-preference';
 import {
@@ -128,13 +129,14 @@ export function ConversationProvider({ avatar, children }: ConversationProviderP
             dispatch({ type: 'stream_event', event });
           },
         });
-      } catch {
+      } catch (error) {
         if (turnController.signal.aborted) {
           dispatch({ type: 'turn_cancelled', at: new Date().toISOString() });
         } else {
           dispatch({
             type: 'send_failed',
-            message: 'That message did not get through. Try again.',
+            message:
+              error instanceof ApiRequestError ? error.message : SEND_FAILED_MESSAGE,
           });
         }
       } finally {
