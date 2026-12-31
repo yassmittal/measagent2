@@ -1,6 +1,7 @@
 import type { Collection, Db } from 'mongodb';
 import type {
   AvatarDoc,
+  ChatUsageDoc,
   MessageDoc,
   RelationshipDoc,
   ReturnReminderDoc,
@@ -22,6 +23,7 @@ export const COLLECTIONS = Object.freeze({
   relationships: 'relationships',
   returnReminders: 'returnReminders',
   weeklySummaries: 'weeklySummaries',
+  chatUsage: 'chatUsage',
 });
 
 export const threadsCollection = (db: Db): Collection<ThreadDoc> =>
@@ -44,3 +46,6 @@ export const returnRemindersCollection = (db: Db): Collection<ReturnReminderDoc>
 
 export const weeklySummariesCollection = (db: Db): Collection<WeeklySummaryDoc> =>
   db.collection<WeeklySummaryDoc>(COLLECTIONS.weeklySummaries);
+
+export const chatUsageCollection = (db: Db): Collection<ChatUsageDoc> =>
+  db.collection<ChatUsageDoc>(COLLECTIONS.chatUsage);

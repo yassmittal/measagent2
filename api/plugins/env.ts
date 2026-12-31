@@ -32,6 +32,14 @@ export default fp(
           /** Override only to target a different OpenAI-compatible gateway. */
           BEDROCK_BASE_URL: { type: 'string', default: '' },
 
+          /**
+           * Chat turns the whole service takes per UTC day, every visitor
+           * together. Past it, chat answers 503 until the day turns over: a
+           * ceiling on the model and speech bill that holds even if the
+           * per-address and per-account limits are worked around.
+           */
+          MA_CHAT_DAILY_TURN_LIMIT: { type: 'number', default: 3000, minimum: 1 },
+
           // Stage 2 — Kokoro text-to-speech through the HuggingFace router.
           HF_TOKEN: { type: 'string', default: '' },
 

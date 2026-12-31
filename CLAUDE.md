@@ -47,7 +47,7 @@ server on 27017 for the whole machine, and this way resetting the database is
 |---|---|
 | Compass URI | `mongodb://127.0.0.1:27018/` |
 | Database | `measagent` |
-| Collections | `users`, `avatars`, `threads`, `messages`, `relationships`, `returnReminders`, `weeklySummaries` |
+| Collections | `users`, `avatars`, `threads`, `messages`, `relationships`, `returnReminders`, `weeklySummaries`, `chatUsage` |
 | Logs | `bun run db:logs` |
 
 `mongosh` is not installed; Compass covers it, and `mongoexport` (from
@@ -195,7 +195,7 @@ Comment the *why*, never the *what*.
 ## Data
 
 MongoDB. `users`, `avatars`, `threads`, `messages`, `relationships`,
-`returnReminders`, `weeklySummaries`. Every document carries `userId` **from day one** —
+`returnReminders`, `weeklySummaries`, `chatUsage`. Every document carries `userId` **from day one** —
 it held an anonymous `device:<id>` before accounts existed, which is what made
 the Stage 4 migration one `updateMany` (`lib/chat/thread-ownership.ts`) instead
 of a schema rewrite.
@@ -233,6 +233,19 @@ per week in `weeklySummaries` (unique `ownerId` + `weekKey`), moved from
 visitor and the document id as Resend's idempotency key. It never runs unless
 `MA_RESEND_API_KEY` and `MA_EMAIL_FROM` are set — keep them empty in any api
 pointed at the real database — and a failing email never fails anything else.
+
+**Chat turns are the one thing a visitor can make the api pay for**, so
+`POST /v1/chats` is limited in layers, cheapest first: 20 per minute per address
+(`@fastify/rate-limit`, route config), then in the handler 300 per UTC day per
+address and 3 replies streaming at once per address (both in memory, so no
+visitor's address is ever stored), 200 per day per account (`users.chatBudget`),
+and `MA_CHAT_DAILY_TURN_LIMIT` for the whole service (`chatUsage`, one counter
+document per UTC day and the one collection without a `userId`). Addresses are
+keyed by `toAddressKey` (IPv6 by /64) and come from `request.ip`, which is only
+the visitor because nginx runs on the same host (`trustProxy: '127.0.0.1'`); if
+the api moves behind another proxy, fix that first or every visitor shares one
+budget. `@fastify/rate-limit` applies only the first limiter a request meets, so
+never add a second window to a route through it.
 
 An owner id carries its kind as a prefix, `device:<id>` or `google:<subject>`
 (`lib/auth/owner-id.ts`), and a user's `_id` **is** their owner id, so the value

@@ -77,5 +77,20 @@ export const WEEKLY_SUMMARY_UNSUBSCRIBE_LIFETIME = '400d';
 export const THREAD_LIST_LIMIT = 50;
 /** A working session, not a sign-in to keep: short, because it can change what the directory shows. */
 export const ADMIN_SESSION_LIFETIME_HOURS = 12;
+/**
+ * Chat turns are the one thing a visitor can make this service pay for (a model
+ * call and speech), and an anonymous visitor's device id is free to mint, so
+ * the limits that stop a script are per address. Behind nginx on the same host
+ * `request.ip` is the visitor (`trustProxy` in `server.ts`); IPv6 addresses are
+ * grouped by /64 by the rate-limit plugin. Generous enough for a person typing,
+ * and for a few people behind one office or carrier address.
+ */
+export const CHAT_RATE_LIMIT_PER_MINUTE = Object.freeze({ max: 20, timeWindow: '1 minute' });
+/** Turns one address can take per UTC day. Counted in memory (`lib/chat/daily-turn-limit.ts`). */
+export const CHAT_DAILY_TURN_LIMIT_PER_ADDRESS = 300;
+/** Replies one address can have streaming at once. Each holds a connection and a model call. */
+export const CHAT_CONCURRENT_TURNS_PER_ADDRESS = 3;
+/** Turns one account can take per UTC day across every avatar, whatever address it uses. */
+export const CHAT_DAILY_TURN_LIMIT_PER_ACCOUNT = 200;
 /** Admin sign-in attempts allowed per visitor address before it is refused for the window. */
 export const ADMIN_SIGN_IN_RATE_LIMIT = Object.freeze({ max: 5, timeWindow: '15 minutes' });

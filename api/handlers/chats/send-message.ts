@@ -3,18 +3,31 @@ import type { SendMessageRequest, ThreadMessage } from '@measagent/shared';
 import type { Db } from 'mongodb';
 import { v4 as uuidv4 } from 'uuid';
 import { deriveThreadTitle, toThreadMessage, toThreadSummary } from '../../lib/chat/messages.js';
-import { findAvatarWithOwner } from '../../lib/avatars/avatar-with-owner.js';
+import { type AvatarWithOwner, findAvatarWithOwner } from '../../lib/avatars/avatar-with-owner.js';
+import { countServiceChatTurn, spendAccountChatTurn } from '../../lib/chat/chat-budget.js';
+import { toAddressKey } from '../../lib/chat/address-key.js';
+import { ConcurrentTurnLimit } from '../../lib/chat/concurrent-turns.js';
+import { DailyTurnLimit } from '../../lib/chat/daily-turn-limit.js';
 import { buildPersonaSystemPrompt } from '../../lib/chat/persona.js';
 import { streamReply } from '../../lib/chat/reply-runner.js';
 import { buildChatModel, isChatModelConfigured } from '../../services/language-model.js';
 import { ChatEventStream } from '../../shared/chat-stream.js';
 import { messagesCollection, threadsCollection } from '../../shared/collections.js';
-import { HISTORY_TURN_LIMIT, MAX_PROMPT_LENGTH } from '../../shared/constants.js';
+import {
+  CHAT_CONCURRENT_TURNS_PER_ADDRESS,
+  CHAT_DAILY_TURN_LIMIT_PER_ADDRESS,
+  HISTORY_TURN_LIMIT,
+  MAX_PROMPT_LENGTH,
+} from '../../shared/constants.js';
 import type { MessageDoc, ThreadDoc } from '../../shared/documents.js';
 import { getErrorMessage } from '../../shared/errors.js';
 import { readCaller } from '../../shared/identity.js';
 import { createReplyVoice } from './reply-voice.js';
 import { prepareTurnMemory } from './turn-memory.js';
+
+/** Per api process, keyed by `toAddressKey`, as the burst limit in front of this route is. */
+const concurrentTurns = new ConcurrentTurnLimit(CHAT_CONCURRENT_TURNS_PER_ADDRESS);
+const dailyAddressTurns = new DailyTurnLimit(CHAT_DAILY_TURN_LIMIT_PER_ADDRESS);
 
 export async function sendMessage(
   this: FastifyRequest['server'],
@@ -50,6 +63,61 @@ export async function sendMessage(
     return reply.conflict(`${owner.name} has paused their avatar`);
   }
 
+  // Cheapest first: the address's day and its streaming slots (in memory), then
+  // the account's day, then the whole service's (in MongoDB). The per-minute
+  // burst limit already ran before the body was parsed.
+  const now = new Date();
+  const addressKey = toAddressKey(request.ip);
+  if (!dailyAddressTurns.tryCount(addressKey, now)) {
+    return reply.tooManyRequests(
+      'You have sent as many messages as we can answer from here today. Try again tomorrow.'
+    );
+  }
+
+  const releaseTurnSlot = concurrentTurns.tryAcquire(addressKey);
+  if (releaseTurnSlot === null) {
+    return reply.tooManyRequests(
+      'You already have replies on the way. Wait for one to finish, then try again.'
+    );
+  }
+
+  try {
+    if (caller.kind === 'account' && !(await spendAccountChatTurn(db, ownerId, now))) {
+      return reply.tooManyRequests(
+        'You have sent as many messages as we can answer for one account today. Try again tomorrow.'
+      );
+    }
+
+    const serviceTurns = await countServiceChatTurn(db, now);
+    const serviceLimit = this.config.MA_CHAT_DAILY_TURN_LIMIT;
+    if (serviceTurns > serviceLimit) {
+      // Once, on the turn that crosses it, rather than on every refusal after.
+      if (serviceTurns === serviceLimit + 1) {
+        this.log.warn({ serviceLimit }, 'Daily chat turn ceiling reached; refusing chat until midnight UTC');
+      }
+      return reply.serviceUnavailable(
+        'The avatars have answered all they can for today. Try again tomorrow.'
+      );
+    }
+
+    await takeTurn(this, request, reply, ownerId, avatarWithOwner, text);
+  } finally {
+    releaseTurnSlot();
+  }
+}
+
+/** One accepted turn: store it, stream the reply, and record how it ended. */
+async function takeTurn(
+  server: FastifyRequest['server'],
+  request: FastifyRequest<{ Body: SendMessageRequest }>,
+  reply: FastifyReply,
+  ownerId: string,
+  avatarWithOwner: AvatarWithOwner,
+  text: string
+): Promise<void> {
+  const db = server.db;
+  const { avatar, owner } = avatarWithOwner;
+
   const thread = await resolveThread(
     db,
     ownerId,
@@ -62,7 +130,7 @@ export async function sendMessage(
   }
 
   const history = await loadRecentMessages(db, thread._id);
-  const memory = await prepareTurnMemory(this, db, ownerId, avatar._id);
+  const memory = await prepareTurnMemory(server, db, ownerId, avatar._id);
 
   const now = new Date();
   const turnId = uuidv4();
@@ -107,7 +175,7 @@ export async function sendMessage(
 
   const voice = createReplyVoice({
     stream,
-    log: this.log,
+    log: server.log,
     turnId,
     enabled: request.body.speak !== false,
   });
@@ -144,7 +212,7 @@ export async function sendMessage(
 
     await voice.finish();
   } catch (error) {
-    this.log.error(
+    server.log.error(
       { err: error, threadId: thread._id, turnId },
       'Chat turn failed'
     );

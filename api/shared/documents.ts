@@ -77,6 +77,18 @@ export interface UserDoc {
    * `readSessionVersion` in `lib/auth/session-version.ts`.
    */
   sessionVersion?: number;
+  /** Chat turns taken today, across every avatar — absent until the first one. */
+  chatBudget?: { day: string; used: number };
+}
+
+/**
+ * Chat turns the whole service has taken on one UTC day, keyed by the day
+ * (`2026-12-30`). A counter rather than a record of anyone, so it carries no
+ * `userId`: it exists to cap the bill, not to say who spent it.
+ */
+export interface ChatUsageDoc {
+  _id: string;
+  turns: number;
 }
 
 /**

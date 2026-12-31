@@ -22,6 +22,7 @@ declare module 'fastify' {
       BEDROCK_REGION: string;
       BEDROCK_BASE_URL: string;
       OPENROUTER_API_KEY: string;
+      MA_CHAT_DAILY_TURN_LIMIT: number;
       HF_TOKEN: string;
       MA_SESSION_SECRET: string;
       MA_GOOGLE_CLIENT_ID: string;
